@@ -446,7 +446,7 @@ function invEditor() {
     return cl.length ? `<div class="row"><button class="btn amber" id="addClub">+ Μαθήματα λέσχης (${eur(tot)} = ${fmtQ(tot / defRate('club'))} ώρες × ${eur(defRate('club'))})</button><span class="hint" style="margin:0">ατιμολόγητα έως ${dmy(i.date)}, χωρίς ονόματα</span></div>`
       : `<p class="hint">Μαθήματα λέσχης: κανένα ατιμολόγητο έως ${dmy(i.date)}.</p>`; })()}
   <label class="f" style="margin-top:10px">Σημείωση κάτω από το σύνολο (π.χ. VAT exempted in Cyprus)<input data-i="note" value="${esc(i.note)}"></label>
-  <p style="font-size:18px"><b>Σύνολο: ${eur(invTotal(i))}</b></p>
+  <p style="font-size:18px"><b id="invTot">Σύνολο: ${eur(invTotal(i))}</b></p>
   <div class="row"><button class="btn" id="saveInv">Αποθήκευση</button><button class="btn amber" id="pdfInv">PDF</button><button class="btn alt" id="closeInv">Κλείσιμο</button><button class="btn danger" id="delInv">Διαγραφή</button></div>
   <div class="out" id="out"></div></div></div>`;
 }
@@ -630,7 +630,7 @@ document.addEventListener('input', ev => {
     return;
   }
   if (el.dataset.i) { invEdit[el.dataset.i] = el.value; return; }
-  if (el.dataset.l) { const [k, f] = el.dataset.l.split('.'); invEdit.lines[+k][f] = el.value; const tb = el.closest('.flight').querySelector('b'); if (tb) tb.textContent = eur(lineTotal(invEdit.lines[+k])); return; }
+  if (el.dataset.l) { const [k, f] = el.dataset.l.split('.'); invEdit.lines[+k][f] = el.value; const tb = el.closest('.flight').querySelector('b'); if (tb) tb.textContent = eur(lineTotal(invEdit.lines[+k])); const tt = document.getElementById('invTot'); if (tt) tt.textContent = 'Σύνολο: ' + eur(invTotal(invEdit)); return; }
   if (el.dataset.o) { O[el.dataset.o] = el.dataset.o === 'nextNo' ? (parseInt(el.value) || 1) : el.value; saveO(); return; }
   if (el.dataset.c) { const [i, f] = el.dataset.c.split('.'); O.clients[+i][f] = el.value; saveO(); return; }
 });
