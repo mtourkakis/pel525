@@ -146,7 +146,7 @@ function renderList() {
   const L = S.cands.slice().sort((a, b) => (b.created || 0) - (a.created || 0));
   $('#app').innerHTML = `<div class="card list">${L.length ? L.map(c => `<div class="item" data-open="${c.id}"><div><b>${esc(nameOf(c) || 'Νέος εκπαιδευτής')}</b><span>${esc(caseLabel(c))}${c.aoc && c.aoc.fl && c.aoc.fl[0] && c.aoc.fl[0].date ? ' · ' + P.dmy(c.aoc.fl[0].date) : ''}</span></div>${resTag(P.aocOn(c) ? resultOf(c) : '')}<span class="go">›</span></div>`).join('') : '<div class="item"><span>Δεν υπάρχουν ακόμα εκπαιδευτές. Πάτα «+ Νέος».</span></div>'}</div>
   <p class="hint">Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Backup: Γραφείο → Ρυθμίσεις.</p>
-  <button class="btn amber fab" id="new">+ Νέος</button>`;
+  <button class="btn alt" id="pfill" style="position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:6">📋 Συμπλήρωση από Claude</button><button class="btn amber fab" id="new">+ Νέος</button>`;
 }
 
 /* ---------- editor ---------- */
@@ -261,6 +261,7 @@ document.addEventListener('pointerdown', () => flushInputs(), true);
 document.addEventListener('click', async e => { const t = e.target.closest('button,[data-open]'); if (!t) return; flushInputs(); const c = cur();
   if (t.dataset.open) { S.cur = t.dataset.open; open = {}; save(); renderEd(); window.scrollTo(0, 0); return; }
   if (t.id === 'new') { const n = blank('FI', 'reval'); S.cands.push(n); S.cur = n.id; open = {}; save(); renderEd(); window.scrollTo(0, 0); return; }
+  if (t.id === 'pfill') { pasteFill(); return; }
   if (t.id === 'hb') { renderList(); window.scrollTo(0, 0); return; }
   if (!c) return;
   if (t.dataset.case) { const [kk, aa] = t.dataset.case.split('|'); c.app = aa || (c.kind === kk ? c.app : 'reval'); c.kind = kk; if (kk !== 'FI' && c.app === 'ext') c.app = 'reval';
@@ -398,6 +399,21 @@ function deliver(files) {
 
 /* άνοιγμα από το Αρχείο (✎) */
 if (new URLSearchParams(location.search).get('new')) { history.replaceState(null, '', location.pathname); const n = blank('FI', 'reval'); S.cands.push(n); S.cur = n.id; open = {}; view = 'ed'; save(); }
+/* συμπλήρωση από κωδικό/σύνδεσμο (#fill=... ή fill=...): μπαίνει στον τελευταίο κενό εκπαιδευτή ίδιας περίπτωσης, αλλιώς σε νέο */
+function applyFill(txt) {
+  const m = /fill=([A-Za-z0-9_\-+\/=]+)/.exec(txt || ''); if (!m) return false;
+  const d = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
+  const deep = (t, f) => { Object.keys(f).forEach(k => { const v = f[k]; if (v && typeof v === 'object' && !Array.isArray(v)) { t[k] = t[k] && typeof t[k] === 'object' ? t[k] : {}; deep(t[k], v); } else t[k] = v; }); };
+  let c = S.cands.slice().sort((a, b) => (b.created || 0) - (a.created || 0)).find(x => !(x.a && x.a.surname) && x.kind === d.kind && x.app === d.app);
+  if (!c) { c = blank(d.kind, d.app); S.cands.push(c); }
+  deep(c, d); S.cur = c.id; open = {}; view = 'ed'; save(); setTimeout(() => toast('Συμπληρώθηκε: ' + nameOf(c)), 300); return true;
+}
+async function pasteFill() {
+  let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { }
+  if (!/fill=/.test(t)) t = prompt('Επικόλλησε εδώ τον σύνδεσμο / κωδικό από το Claude:') || '';
+  try { if (applyFill(t)) { render(); window.scrollTo(0, 0); } else if (t) toast('Δεν βρέθηκε κωδικός συμπλήρωσης'); } catch (e) { toast('Ο κωδικός δεν διαβάστηκε'); }
+}
+try { if (applyFill(location.hash)) history.replaceState(null, '', location.pathname); } catch (e) { setTimeout(() => toast('Ο σύνδεσμος συμπλήρωσης δεν διαβάστηκε'), 300); }
 { const q = new URLSearchParams(location.search).get('open'); if (q && S.cands.some(c => c.id === q)) { S.cur = q; open = {}; view = 'ed'; } }
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
