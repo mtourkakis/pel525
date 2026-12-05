@@ -194,7 +194,7 @@
     box(50, [233.7, 276.8, 16.5, 17.2], c.kind === 'FI' || also.FI);
     box(50, [233.7, 300.3, 16.5, 17.2], c.kind === 'TRI' || also.TRI);
     box(50, [233.7, 347.6, 16.5, 17.2], c.kind === 'IRI' || also.IRI);
-    T(50, 342, 406, (D.aocAc || '').toUpperCase(), 10, { w: 228 });
+    T(50, 342, 406, (D.aocAc || (aocOn(c) ? [((c.aoc || {}).fl || [])[0] || {}].map(f => [f.type, f.reg].filter(Boolean).join(' · '))[0] : '') || '').toUpperCase(), 10, { w: 228 });
     T(50, 226, 430.5, (D.restr || '').toUpperCase(), 9.5, { w: 345 });
     T(50, 222, 454.5, (D.ext || '').toUpperCase(), 9.5, { w: 350 });
     if (c.app === 'reval') T(50, 410, 512, dmy(D.lastAoc), 10, { w: 160 });
