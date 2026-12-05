@@ -13,7 +13,7 @@
       const has = s => q.indexOf(s) >= 0;
       if (has('Contact Details Changed')) return A.contactChanged ? 'Y' : 'L';
       if (has('Non-HCAA')) return 'L';
-      if (has('simulator')) return c.kind === 'TRI' && tri.trg === 'fstd' ? 'Y' : 'L';
+      if (has('simulator')) { const fl = ((c.aoc || {}).fl || []).map(f => (f.type || '') + ' ' + (f.reg || '')).join(' '); return aoc && ((c.kind === 'TRI' && tri.trg === 'fstd') || /FNPT|FFS|FSTD|FTD|SIM/i.test(fl)) ? 'Y' : 'L'; }
       if (has('by experience')) return c.app === 'reval' && t8.hrs ? 'Y' : 'L';
       if (has('revalidating under FCL.935')) return c.app === 'reval' && aoc ? 'Y' : 'L';
       if (has('If you are renewing')) return c.app === 'renew' ? 'Y' : 'L';
