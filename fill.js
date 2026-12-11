@@ -220,6 +220,25 @@
       }
     }
 
+    /* ώρες από το attestation της σχολής (atp.html / ανέβασμα PDF) */
+    const AT = c.att || null;
+    const am = k => { const v = String((AT && AT[k]) || '').trim().replace(',', '.'); if (!v) return 0; const m = /^(\d+)[:.](\d{2})$/.exec(v); return m ? +m[1] * 60 + +m[2] : Math.round((parseFloat(v) || 0) * 60); };
+    const hf = m => m ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') : '';
+    const hcol = (p, cx, top, m, bold) => { if (m) at(p, cx, top, hf(m), 9, { center: true, bold }); };
+    function attHours320B() {
+      if (!AT || opts.overlay) return;
+      const X = 363.5, P = 2, k = ['ft_pic', 'ft_spic', 'ft_dual', 'ft_gnd'];
+      [224.5, 241.3, 258.2, 274.9].forEach((y, i) => hcol(P, X, y, am(k[i])));
+      hcol(P, X, 292.7, k.reduce((a, x) => a + am(x), 0), true);
+      hcol(P, X, 345.4, am('xc_pic')); hcol(P, X, 362.2, am('xc_spic')); hcol(P, X, 380.1, am('xc_pic') + am('xc_spic'), true);
+      if (AT.xc_300) { pg(P).drawRectangle({ x: 324, y: H(P) - 421, width: 80, height: 11, color: rgb(1, 1, 1) }); at(P, X, 418.7, 'Date ' + dmy(AT.xc_300), 9, { center: true, w: 80 }); }
+      hcol(P, X, 482.8, am('n_pic')); hcol(P, X, 499.5, am('n_dual')); hcol(P, X, 516.9, am('n_xc')); hcol(P, X, 534.7, am('n_pic') + am('n_dual') + am('n_xc'), true);
+      if (AT.n_to) { pg(P).drawRectangle({ x: 358.5, y: H(P) - 566, width: 38, height: 11, color: rgb(1, 1, 1) }); at(P, 360, 563.4, String(AT.n_to), 9); }
+      const ik = ['i_dual', 'i_spic', 'i_fnpt1', 'i_fnpt2', 'i_ffs', 'i_ftd2'];
+      [617.1, 634.1, 650.8, 667.7, 684.5, 701.2].forEach((y, i) => hcol(P, X, y, am(ik[i])));
+      hcol(P, X, 735.9, am('i_mcc_ffs')); hcol(P, X, 753.2, am('i_mcc_fnpt2'));
+      hcol(P, X, 771.1, ik.concat(['i_mcc_ffs', 'i_mcc_fnpt2']).reduce((a, x) => a + am(x), 0), true);
+    }
     if (form === '320A' || form === '320B') {
       const s = testSummary(cpl);
       text('s9_name', name);
@@ -253,6 +272,7 @@
         const ct = c.courseType || (c.tests.ir ? 'cplir' : 'cpl');
         boxTick('crs_atp', ct === 'atp'); boxTick('crs_cplir', ct === 'cplir'); boxTick('crs_cpl', ct === 'cpl');
         text('s6_name', name); text('s12_date', dmy(SD(form))); boxTick('att_420', !!c.tests.ir);
+        attHours320B();
       }
       marksTables('CPL', cpl);
       keep = form === '320B' ? [3, 4, 5, 6, 7, 8] : [4, 5, 6, 7, 8];
@@ -273,6 +293,7 @@
       [5, 6, 7, 8].forEach(p => { text('h' + p + '_name', name); text('h' + p + '_dob', dob); });
       applicantPage(); text('a_decldate', dmy(SD(form))); text('a_appdate', dmy(SD(form)));
       boxTick('ir_se', ir.engine === 'SE'); boxTick('ir_me', ir.engine !== 'SE');
+      if (AT && !opts.overlay) { const xc = am('xc_pic') + am('xc_spic'); hcol(2, 473, 277.5, xc); hcol(2, 473, 344.5, xc, true); } /* Ενότ. 5: cross-country ως PIC */
       { const si = testSummary(ir); text('s10_date', dmy(si.passDate)); text('s10_ex', exName); text('s10_exnum', ex.number); text('s10_auth', ex.authority); }
       marksTables('IR', ir);
       keep = [4, 5, 6, 7, 8];

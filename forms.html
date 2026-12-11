@@ -90,6 +90,7 @@ header{padding-left:calc(env(safe-area-inset-left) + 78px)}
 <script src="docs.js"></script>
 <script src="flow.js"></script>
 <script src="pdfread.js"></script>
+<script src="atpread.js"></script>
 <script src="sigpad.js"></script>
 <script src="pplq.js"></script>
 <script src="cplq.js"></script>
@@ -159,6 +160,24 @@ async function autoFillFrom(c, key) {
   for (const [k, v] of Object.entries(d)) { if (!v) continue; if (k === 'title' ? v !== A.title : !(A[k] || '').trim()) { A[k] = k === 'email' ? v.toLowerCase() : v; done.push(k); } }
   if (!done.length) return; save(); if (cur() === c) { setTitle(); render(); } toast('Περάστηκαν από το PDF: ' + (A.surname || '') + ' ' + (A.first || '') + ' (' + done.length + ' στοιχεία)');
 }
+/* ώρες από το attestation της σχολής → 320B Ενότ. 5 / 420A Ενότ. 5 */
+function attHTML(c, fs) {
+  const a = c.att, m = k => { const v = String((a && a[k]) || '').trim(); const x = /^(\d+)[:.](\d{2})$/.exec(v); return x ? +x[1] * 60 + +x[2] : Math.round((parseFloat(v) || 0) * 60); };
+  const f = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+  const sum = a ? `Σύνολο ${f(['ft_pic', 'ft_spic', 'ft_dual', 'ft_gnd'].reduce((s, k) => s + m(k), 0))} · XC ${f(m('xc_pic') + m('xc_spic'))} · Night ${f(m('n_pic') + m('n_dual') + m('n_xc'))} · Instrument ${f(['i_dual', 'i_spic', 'i_fnpt1', 'i_fnpt2', 'i_ffs', 'i_ftd2', 'i_mcc_ffs', 'i_mcc_fnpt2'].reduce((s, k) => s + m(k), 0))}` : 'Δεν έχει μπει ακόμα.';
+  return `<h3>Ώρες εκπαίδευσης (attestation σχολής) → ${fs.filter(x => x === '320B' || x === '420A').join(' / ')} Ενότ. 5</h3>
+    <div class="row"><label class="btn alt" style="cursor:pointer">📎 Ανέβασμα attestation (PDF)<input type="file" id="attUp" accept="application/pdf,.pdf,image/*" hidden></label><button class="btn alt" id="attCode">📋 Κωδικός από Claude</button><button class="btn alt" id="attOpen">${a ? 'Έλεγχος / διόρθωση' : 'Πληκτρολόγηση'}</button>${a ? '<button class="btn danger" id="attDel">✕</button>' : ''}</div>
+    <p class="hint">${a ? `<span class="tag ${c.attBad ? 'bad' : 'ok'}">${c.attBad ? '✗ λείπουν ' + c.attBad : '✓ ATP integrated OK'}</span> ` : ''}${sum}</p>`;
+}
+async function attSet(c, d, src) {
+  if (!d || !Object.keys(d).filter(k => k[0] !== '_').length) { alert('Δεν βρέθηκαν ώρες ' + src + '.'); return; }
+  if (window.PELATP) PELATP.migrate(d);
+  if (d._course && !c.courseType) c.courseType = d._course; delete d._course;
+  const A = c.applicant || {}; d.name = d.name || [A.first, A.surname].filter(Boolean).join(' ');
+  c.att = d; save(); location.href = 'atp.html?forms=' + encodeURIComponent(c.id); /* έλεγχος με τις ελάχιστες ώρες και αποθήκευση */
+}
+function attRefresh() { const s2 = load(); S.cands.forEach(c => { const o = s2.cands.find(x => x.id === c.id); if (o) { c.att = o.att; c.attBad = o.attBad; } }); if (view === 'edit') render(); }
+window.addEventListener('pageshow', e => { if (e.persisted) attRefresh(); });
 /* ---------- views ---------- */
 /* συνημμένα ανά υποψήφιο (Notification of Test email, FSTD cert κ.λπ.) */
 async function renderCF() {
@@ -281,6 +300,7 @@ function editView() {
     ${fs.includes('320B') ? (() => { const ct = c.courseType || (c.tests.ir ? 'cplir' : 'cpl'); const se = c.classSE != null ? c.classSE : c.cpl.engine === 'SE', me = c.classME != null ? c.classME : c.cpl.engine !== 'SE';
       return `<h3>320B · Ενότ. 3</h3><div class="row"><div class="seg">${[['atp', 'ATP Integrated'], ['cplir', 'CPL/IR Integrated'], ['cpl', 'CPL Integrated']].map(([v, l]) => `<button data-ctype="${v}" class="${ct === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <label class="chk"><input type="checkbox" data-chk="classSE" ${se ? 'checked' : ''}> Single-engine Piston (Land)</label><label class="chk"><input type="checkbox" data-chk="classME" ${me ? 'checked' : ''}> Multi-engine Piston (Land)</label>`; })() : ''}
+    ${fs.includes('320B') || fs.includes('420A') ? attHTML(c, fs) : ''}
     <div class="grid">${inp('signDate', 'Ημερομηνία υπογραφής εξεταστή', 'date')}${inp('notif', 'Notification of Test στην HCAA', 'date')}</div>
     ${fs.length ? `<div class="grid">${fs.map(f => inp('fdate.' + f, 'Ημερομηνία ' + f + ' (αν είναι άλλη μέρα)', 'date')).join('')}</div><p class="hint">Κενό = η ημερομηνία υπογραφής από πάνω.</p>` : ''}
     <p class="hint">Τα στοιχεία συμπληρώνονται μία φορά και περνούν σε όλα τα έντυπα.</p>`, `<span class="tag">${c.course === 'integrated' ? 'INT' : 'MOD'}</span>`);
@@ -342,6 +362,11 @@ document.addEventListener('click', async e => {
   const c = cur();
   if (t.id === 'setb') { view = 'settings'; $('#ttl').innerHTML = 'Ρυθμίσεις<small>Εξεταστής</small>'; render(); return; }
   if (t.id === 'hb') { view = 'list'; $('#ttl').innerHTML = 'PEL-FCL Forms<small>HCAA · Examiner</small>'; render(); window.scrollTo(0, 0); return; }
+  if (t.id === 'attOpen') { save(); location.href = 'atp.html?forms=' + encodeURIComponent(c.id); return; }
+  if (t.id === 'attDel') { if (confirm('Αφαίρεση των ωρών του attestation;')) { delete c.att; delete c.attBad; save(); render(); } return; }
+  if (t.id === 'attCode') { let tx = ''; try { tx = await navigator.clipboard.readText(); } catch (er) { }
+    if (!/(att|fill)=/.test(tx)) tx = prompt('Επικόλλησε εδώ τον κωδικό από το Claude:') || ''; if (!tx) return;
+    let d = null; try { d = PELATP.fromCode(tx); } catch (er) { } if (!d) { alert('Ο κωδικός δεν διαβάστηκε.'); return; } attSet(c, d, 'στον κωδικό'); return; }
   if (t.id === 'new') { const n = newCand(); S.cur = n.id; openSecs = { prog: true, app: true }; view = 'edit'; setTitle(); render(); return; }
   if (t.dataset.open) { S.cur = t.dataset.open; openSecs = {}; view = 'edit'; setTitle(); render(); window.scrollTo(0, 0); return; }
   if (t.id === 'exp') { const b = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }); deliver([{ name: 'pelfcl-backup-' + today() + '.json', blob: b }]); return; }
@@ -404,6 +429,9 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const el = e.target; if (!e.target.isConnected) return; /* συμβάν από στοιχείο που ξαναζωγραφίστηκε (iPad date picker) — αγνοείται */
+  if (el.id === 'attUp') { const f = el.files && el.files[0], c = cur(); el.value = ''; if (!f || !c) return;
+    if (!/pdf/i.test(f.type) && !/\.pdf$/i.test(f.name)) { alert('Από φωτογραφία δεν διαβάζονται σίγουρα οι ώρες. Στείλ’ την στο Claude και πάτα «📋 Κωδικός από Claude».'); return; }
+    f.arrayBuffer().then(b => PELATP.fromPdf(b)).then(d => attSet(c, d, 'στο PDF')).catch(er => alert(er.scan ? 'Το PDF είναι σκαναρισμένο (χωρίς κείμενο). Στείλ’ το στο Claude και πάτα «📋 Κωδικός από Claude».' : 'Το PDF δεν διαβάστηκε: ' + er.message)); return; }
   if (el.dataset.arep && el.files && el.files.length) { PELDOCS.replaceOut(PDFLib, el.dataset.arep, el.files).then(() => { toast('Μπήκε το υπογεγραμμένο'); renderCF(); }).catch(er => alert('Σφάλμα: ' + er.message)); return; }
   if (el.id === 'sigPhoto') { const f = el.files && el.files[0]; if (!f) return; sigFromPhoto(f).then(d => { S.ex.sig = d; save(); render(); toast('Η υπογραφή αποθηκεύτηκε'); }).catch(err => alert(err.message)); return; }
   if (el.id === 'imp') { const f = el.files[0]; if (!f) return; f.text().then(t => { try { const d = JSON.parse(t); if (!d.cands) throw new Error('μη έγκυρο'); if (confirm('Αντικατάσταση όλων των δεδομένων με το backup;')) { S = d; save(); render(); toast('Έγινε εισαγωγή'); } } catch (err) { alert('Σφάλμα: ' + err.message); } }); return; }

@@ -58,6 +58,11 @@ input.rm{width:200px}
 <body>
 <header><a href="home.html">‹</a><h1>ATP(A) integrated<small>Attestation ωρών · έλεγχος Appendix 3 A</small></h1></header>
 <main>
+<div class="btns" style="margin:0 0 12px">
+  <label class="am" style="border-radius:12px;background:var(--amber);color:#14202e;font-weight:700;padding:12px 16px;cursor:pointer">📎 Ανέβασμα attestation (PDF)<input type="file" id="up" accept="application/pdf,.pdf,image/*" hidden></label>
+  <button id="code">📋 Κωδικός από Claude</button>
+</div>
+<div id="msg" class="card" style="display:none;padding:12px 14px;margin-bottom:12px"></div>
 <div class="card top">
   <div><label>Υποψήφιος</label><input type="text" id="name" placeholder="Ονοματεπώνυμο"></div>
   <div><label>ATO</label><input type="text" id="ato"></div>
@@ -83,6 +88,7 @@ input.rm{width:200px}
 
 <div id="savedWrap"><h2>Αποθηκευμένα</h2><div class="card" id="saved"></div></div>
 </main>
+<script src="atpread.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -116,8 +122,9 @@ const PRAC = [
   ['n_to', '(d) Solo take-offs / full stop landings', 'αριθμός T/O & landings', 'cnt'],
   ['', '4. Instrument Time', '', 'sub'],
   ['i_dual', '(a) Dual instruction (aircraft)'], ['i_spic', '(b) SPIC'],
-  ['i_fstd', '(d) Instrument Ground Time FSTD', 'FNPT II / FTD 2 / FFS'], ['i_fnpt1', '  …από αυτές σε FNPT I', ''],
-  ['i_mcc', '(h) MCC Instrument Ground Time', 'FNPT II / FFS'], ['T4', 'TOTAL', '', 'tot'],
+  ['i_fnpt1', '(c) Instrument Ground Time – FNPT I'], ['i_fnpt2', '(d) Instrument Ground Time – FNPT II'],
+  ['i_ffs', '(e) Instrument Ground Time – FFS'], ['i_ftd2', '(f) Instrument Ground Time – FTD 2'],
+  ['i_mcc_ffs', '(g) MCC Instrument Ground Time – FFS'], ['i_mcc_fnpt2', '(h) MCC Instrument Ground Time – FNPT II'], ['T4', 'TOTAL', '', 'tot'],
   ['', '5. Λοιπά (δεν είναι πάντα στη φόρμα)', '', 'sub'],
   ['cx', 'Αεροπλάνο ≥4 θέσεων, VP prop + retractable gear', 'App. 3 A 9(g): 5 ώρες'],
   ['uprt', 'UPRT flight instruction (FCL.745.A)', 'ώρες ή ✓ στις παρατηρήσεις']
@@ -142,7 +149,7 @@ const g = id => toMin(($('#' + id) || {}).value);
 function calc() {
   const pic = g('ft_pic'), spic = g('ft_spic'), dual = g('ft_dual'), gnd = g('ft_gnd');
   const t1 = pic + spic + dual + gnd, t2 = g('xc_pic') + g('xc_spic'), t3 = g('n_pic') + g('n_dual') + g('n_xc');
-  const iDual = g('i_dual'), iSpic = g('i_spic'), iF = g('i_fstd'), iF1 = g('i_fnpt1'), iM = g('i_mcc');
+  const iDual = g('i_dual'), iSpic = g('i_spic'), iF1 = g('i_fnpt1'), iF = g('i_fnpt2') + g('i_ffs') + g('i_ftd2') + iF1, iM = g('i_mcc_ffs') + g('i_mcc_fnpt2');
   const t4 = iDual + iSpic + iF + iM;
   $('#T1').textContent = fmt(t1); $('#T2').textContent = fmt(t2); $('#T3').textContent = fmt(t3); $('#T4').textContent = fmt(t4);
 
@@ -183,6 +190,7 @@ function calc() {
   const f1 = Math.min(iF1, H(10)), fCnt = Math.min(Math.min(iF - iF1, H(40)) + f1, H(40));
   ck('Instrument flight instruction', `50 ώρες· FSTD μετράει έως 40 (FNPT I έως 10) → ${fmt(iDual)} + ${fmt(fCnt)}`, iDual + fCnt, H(50));
   if (iF > H(40)) add('warn', 'FSTD instrument πάνω από 40', `Μετράνε μόνο 40`, fmt(iF));
+  if (Math.abs(gnd - (iF + iM)) > 1 && (gnd || iF || iM)) add('warn', 'Ground time: 1(d) ≠ ενότ. 4 (c–h)', `1(d) ${fmt(gnd)} · ενότ. 4 FSTD+MCC ${fmt(iF + iM)}`, fmt(gnd - iF - iM));
 
   // Λοιπά
   ck('Αεροπλάνο ≥4 θέσεων, VP prop, retractable', '5 ώρες (App. 3 A 9(g)) · συνήθως δεν γράφεται στη φόρμα', g('cx'), H(5));
@@ -195,6 +203,26 @@ function calc() {
 }
 
 let cur = null;
+const FKEY = 'pelfcl_forms_v1', FID = new URLSearchParams(location.search).get('forms');
+const fstate = () => { try { return JSON.parse(localStorage.getItem(FKEY)); } catch (e) { return null; } };
+const fcand = S => S && (S.cands || []).find(x => x.id === FID);
+function msg(t, bad) { const m = $('#msg'); m.style.display = t ? 'block' : 'none'; m.style.background = bad ? '#fbe2e2' : '#dcf2e5'; m.innerHTML = t; }
+function applyData(d, src) {
+  d = PELATP.migrate(Object.assign({}, d)); let n = 0;
+  ALL.forEach(i => { if (d[i] != null && d[i] !== '' && $('#' + i)) { $('#' + i).value = d[i]; n++; } });
+  calc(); msg(n ? `✓ Πέρασαν ${n} πεδία από ${src}. Έλεγξέ τα με τη φωτογραφία/PDF και πάτα Αποθήκευση.` : 'Δεν βρέθηκαν ώρες σε αυτό το αρχείο.', !n);
+}
+$('#up').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!/pdf/i.test(f.type) && !/\.pdf$/i.test(f.name)) return msg('Αυτό είναι φωτογραφία. Από φωτογραφία δεν διαβάζονται σίγουρα οι ώρες: στείλ’ την στο Claude και πάτα «📋 Κωδικός από Claude» με τον κωδικό που θα σου δώσει. Αν η σχολή στέλνει PDF, ανέβασε το PDF.', true);
+  try { applyData(await PELATP.fromPdf(await f.arrayBuffer()), 'το PDF'); }
+  catch (er) { msg(er.scan ? 'Το PDF είναι σκαναρισμένο (εικόνα, χωρίς κείμενο). Στείλ’ το στο Claude και πάτα «📋 Κωδικός από Claude».' : 'Το PDF δεν διαβάστηκε: ' + esc(er.message), true); }
+});
+$('#code').addEventListener('click', async () => {
+  let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { }
+  if (!/(att|fill)=/.test(t)) t = prompt('Επικόλλησε εδώ τον κωδικό από το Claude:') || '';
+  if (!t) return; try { const d = PELATP.fromCode(t); if (!d) return msg('Δεν βρέθηκε κωδικός.', true); applyData(d, 'τον κωδικό'); } catch (e) { msg('Ο κωδικός δεν διαβάστηκε.', true); }
+});
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
 const store = L => localStorage.setItem(KEY, JSON.stringify(L));
 function read() { const o = {}; ALL.forEach(i => { const e = $('#' + i); if (e) o[i] = e.value; }); return o; }
@@ -204,11 +232,12 @@ function list() {
   $('#saved').innerHTML = L.length ? L.map(r => `<div class="it" data-id="${esc(r.id)}"><div><b>${esc(r.d.name || '—')}</b><br><span>${esc(r.d.ato || '')} ${r.d.dt ? '· ' + r.d.dt.split('-').reverse().join('/') : ''}</span></div><span class="tag ${r.bad ? 'bad' : 'ok'}">${r.bad ? '✗ ' + r.bad : '✓ OK'}</span></div>`).join('') : '<div class="empty">Κανένα ακόμα.</div>';
 }
 document.addEventListener('input', () => calc());
-$('#saved').addEventListener('click', e => { const it = e.target.closest('.it'); if (!it) return; const r = load().find(x => x.id === it.dataset.id); if (r) { cur = r.id; fill(r.d); scrollTo({ top: 0, behavior: 'smooth' }); } });
+$('#saved').addEventListener('click', e => { const it = e.target.closest('.it'); if (!it) return; const r = load().find(x => x.id === it.dataset.id); if (r) { cur = r.id; fill(PELATP.migrate(Object.assign({}, r.d))); scrollTo({ top: 0, behavior: 'smooth' }); } });
 $('#save').addEventListener('click', () => {
   const d = read(), { bad } = calc(), L = load();
+  if (FID) { const S = fstate(), c = fcand(S); if (c) { c.att = d; c.attBad = bad; localStorage.setItem(FKEY, JSON.stringify(S)); } }
   if (!cur) cur = 'atp' + Date.now();
-  const i = L.findIndex(x => x.id === cur), r = { id: cur, d, bad, t: Date.now() };
+  const i = L.findIndex(x => x.id === cur), r = { id: cur, d, bad, t: Date.now(), forms: FID || (L[i] || {}).forms };
   if (i >= 0) L[i] = r; else L.unshift(r);
   store(L); list(); $('#save').textContent = '✓ Αποθηκεύτηκε'; setTimeout(() => $('#save').textContent = '💾 Αποθήκευση', 1500);
 });
@@ -216,6 +245,14 @@ $('#new').addEventListener('click', () => { cur = null; fill({}); });
 $('#del').addEventListener('click', () => { if (!cur) return fill({}); if (!confirm('Διαγραφή;')) return; store(load().filter(x => x.id !== cur)); cur = null; fill({}); list(); });
 $('#print').addEventListener('click', () => print());
 fill({}); list();
+if (FID) { const c = fcand(fstate()); if (c) {
+  const A = c.applicant || {}, nm = [A.first, A.surname].filter(Boolean).join(' ');
+  const r = load().find(x => x.forms === FID); if (r) cur = r.id;
+  fill(PELATP.migrate(Object.assign({ name: nm }, c.att || {})));
+  $('header a').href = 'forms.html?open=' + encodeURIComponent(FID);
+  if (c.att) { const S = fstate(), c2 = fcand(S); c2.attBad = calc().bad; localStorage.setItem(FKEY, JSON.stringify(S)); }
+  const bk = document.createElement('button'); bk.textContent = '↩ Πίσω στη φόρμα 320B'; bk.onclick = () => { $('#save').click(); location.href = $('header a').href; }; $('#save').parentElement.prepend(bk); document.querySelector('header h1 small').textContent = 'Attestation · ' + (nm || 'υποψήφιος') + ' · περνάει στο 320B / 420A';
+} }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 </script>
 </body>
