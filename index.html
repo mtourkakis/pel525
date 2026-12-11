@@ -535,7 +535,7 @@ const fr=upper(g("from")).split("/")[0],to=upper(g("to")).split("/")[0];
 const rec={id,src:"525",cat:"exam",date,name,lic:upper(g("c_licno")),dep:[fr,to].filter(Boolean).join("/"),reg:upper(g("reg")),type:upper(g("actype6")||g("actype")),test:(ch.sTest?"LST ":"LPC ")+upper(g("irtype")||g("actype")),time:g("total"),result:res,email:g("c_email"),phone:g("c_phone"),exp,in801:true};
 let L=[];try{L=JSON.parse(localStorage.getItem("pel_log_v1"))||[];}catch(e){}
 const i=L.findIndex(x=>x.id===id);
-if(i>=0){const o=L[i];L[i]=o.manualEdit?Object.assign(o,{exp}):Object.assign({},rec,{client:o.client,price:o.price,invoice:o.invoice,note:o.note,qty:o.qty,in801:o.in801});}else L.push(rec);
+if(i>=0){const o=L[i];L[i]=o.manualEdit?Object.assign(o,{exp,test:rec.test,type:rec.type,reg:rec.reg,time:rec.time,result:rec.result,dep:rec.dep}):Object.assign({},rec,{client:o.client,price:o.price,invoice:o.invoice,note:o.note,qty:o.qty,in801:o.in801});}else L.push(rec);
 localStorage.setItem("pel_log_v1",JSON.stringify(L));try{PELFLOW.setLog(id,name);}catch(e){}}
 let dl=null;(async()=>{try{dl=await window.claude?.use?.("downloads")??null;}catch(e){dl=null;}})();
 $("go").addEventListener("click",async()=>{const silent=SILENT525;SILENT525=false;const btn=$("go");btn.disabled=true;setStatus("Δημιουργία…");

@@ -407,6 +407,9 @@ function vIncome() {
 
 function invTotal(inv) { return (inv.lines || []).reduce((s, l) => s + lineTotal(l), 0); }
 function lineTotal(l) { const f = num(l.fee); if (f == null) return 0; const q = num(l.qty); return q != null ? q * f : f; }
+/* γραμμή τιμολογίου ↔ εξέταση: οι γραμμές φτιάχνονται με τη σειρά των entries */
+function invDescs(inv) { return (inv.entries || []).map((id, k) => { const e = LOG.find(x => x.id === id); if (!e || e.cat === 'stud' || !e.name) return null; const l = inv.lines[k]; if (!l || !(l.desc || '').toUpperCase().startsWith(e.name.toUpperCase())) return null; return [k, [e.name, e.test].filter(Boolean).join(' ')]; }).filter(Boolean); }
+function invStale(inv) { return invDescs(inv).some(([k, d]) => inv.lines[k] && d && inv.lines[k].desc !== d); }
 function nextNo() { const n = O.invoices.reduce((m, i) => Math.max(m, parseInt(i.no) || 0), (O.nextNo || 1) - 1) + 1; return n + '-' + O.year2; }
 function vInvoices() {
   if (invEdit) return invEditor();
@@ -441,6 +444,7 @@ function invEditor() {
   ${i.client === '__self' ? '<div class="row" style="margin-top:6px"><button class="btn alt" id="refillSelf">↺ Όνομα & πτυχίο από την εξέταση</button></div>' : ''}
   <label class="f" style="margin-top:10px">Επικεφαλίδα περιγραφής<input data-i="title" value="${esc(i.title)}"></label>
   <h3>Γραμμές</h3>
+  ${invStale(i) ? '<div class="row" style="margin:6px 0;padding:8px;border-radius:8px;background:#fff3e0;color:#8a4b00">⚠️ Η περιγραφή διαφέρει από αυτή που έχει τώρα η εξέταση (π.χ. διορθώθηκε η 525 μετά το τιμολόγιο). <button class="btn alt" id="refillDesc">↺ Περιγραφή από την εξέταση</button></div>' : ''}
   ${i.lines.map((l, k) => `<div class="flight"><div class="grid">${`<label class="f">Περιγραφή<input data-l="${k}.desc" value="${esc(l.desc)}"></label><label class="f">Time / Days<input data-l="${k}.qty" value="${esc(l.qty)}" inputmode="decimal"></label><label class="f">Service fee €<input data-l="${k}.fee" value="${esc(l.fee)}" inputmode="decimal"></label>`}<div style="align-self:end;display:flex;gap:8px;align-items:center"><b>${eur(lineTotal(l))}</b><button class="btn danger" data-dell="${k}">✕</button></div></div></div>`).join('')}
   <button class="btn alt" id="addL">+ Γραμμή</button>
   ${(() => { const cl = clubLessons(i); const tot = cl.reduce((s, e) => s + (e.price || 0), 0);
@@ -559,6 +563,7 @@ document.addEventListener('click', async ev => {
     render(); window.scrollTo(0, 0); return;
   }
   if (t.dataset.inv) { invEdit = JSON.parse(JSON.stringify(O.invoices.find(i => i.id === t.dataset.inv))); render(); window.scrollTo(0, 0); return; }
+  if (t.id === 'refillDesc') { invDescs(invEdit).forEach(([k, d]) => { if (invEdit.lines[k]) invEdit.lines[k].desc = d; }); render(); toast('Ενημερώθηκε — πάτα PDF για νέο αρχείο'); return; }
   if (t.id === 'refillSelf') { let e = LOG.find(x => (invEdit.entries || []).includes(x.id)); if (!e) { e = pickSelfEntry((invEdit.date || '').slice(0, 7)) || pickSelfEntry(''); if (e) invEdit.entries = [e.id]; }
     if (!e) { toast('Δεν βρέθηκε εξέταση ιδιώτη'); return; } invEdit.clientLines = selfLines(e.name); render(); toast(personInfo(e.name).lic ? 'Συμπληρώθηκαν' : 'Δεν βρέθηκε αρ. πτυχίου — γράψ' + 'τον στην εξέταση'); return; }
   if (t.id === 'addClub') { addClubLines(invEdit); if (invEdit.client && invEdit.client !== '__self') { O.clubClient = invEdit.client; saveO(); } render(); return; }
