@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PEL 525">
+<meta name="theme-color" content="#14202e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>ATP(A) integrated · Attestation</title>
+<style>
+:root{--navy:#14202e;--navy2:#2b3d52;--amber:#d98a00;--ink:#14213d;--mute:#5d6b82;--line:#d8dee9;--bg:#eef1f6;--card:#fff;--ok:#1d8a4e;--bad:#c62f2f;--warn:#a86400}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--amber)}
+header a{color:#fff;text-decoration:none;font-size:22px;padding:0 6px}
+header h1{font-size:18px;margin:0;flex:1}
+header h1 small{display:block;font-weight:400;font-size:11px;opacity:.75;letter-spacing:1.5px;text-transform:uppercase}
+main{max-width:900px;margin:0 auto;padding:16px 14px calc(env(safe-area-inset-bottom) + 40px)}
+h2{font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mute);margin:22px 4px 8px}
+.card{background:var(--card);border-radius:14px;box-shadow:0 1px 2px rgba(14,42,92,.08);overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row label{flex:1;font-size:15px}
+.row label small{display:block;color:var(--mute);font-size:12px}
+.row.sub{background:#f6f8fb}
+.row.tot{background:#e7ecf5;font-weight:700}
+input[type=text],input[type=date]{font:inherit;border:1.5px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff;color:var(--ink)}
+input.h{width:92px;text-align:center;font-variant-numeric:tabular-nums}
+input.rm{width:200px}
+.tv{width:92px;text-align:center;font-variant-numeric:tabular-nums}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px}
+.top label{font-size:12px;color:var(--mute);display:block}
+.top input{width:100%}
+.chk{display:flex;gap:10px;padding:10px 14px;border-top:1px solid var(--line);align-items:flex-start}
+.chk:first-child{border-top:0}
+.chk .ic{font-weight:800;width:22px;text-align:center}
+.chk.ok .ic{color:var(--ok)}.chk.bad .ic{color:var(--bad)}.chk.warn .ic{color:var(--warn)}
+.chk .tx{flex:1}.chk .tx small{display:block;color:var(--mute);font-size:12px}
+.chk .val{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.sum{padding:14px;font-size:18px;font-weight:800;text-align:center}
+.sum.ok{background:#dcf2e5;color:var(--ok)}.sum.bad{background:#fbe2e2;color:var(--bad)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btns button{border:0;border-radius:12px;background:var(--navy2);color:#fff;font:inherit;font-weight:700;padding:12px 16px;cursor:pointer}
+.btns button.am{background:var(--amber);color:#14202e}
+.btns button.del{background:#fff;color:var(--bad);border:1.5px solid var(--bad)}
+.it{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
+.it:first-child{border-top:0}.it span{font-size:13px;color:var(--mute)}
+.tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;margin-left:auto;white-space:nowrap}
+.tag.ok{background:#dcf2e5;color:var(--ok)}.tag.bad{background:#fbe2e2;color:var(--bad)}
+.empty{padding:14px;color:var(--mute)}
+@media (max-width:600px){input.rm{width:110px}.top{grid-template-columns:1fr}}
+@media print{header,.btns,#savedWrap{display:none}body{background:#fff}.card{box-shadow:none;border:1px solid #999}input{border:0}}
+</style>
+</head>
+<body>
+<header><a href="home.html">‹</a><h1>ATP(A) integrated<small>Attestation ωρών · έλεγχος Appendix 3 A</small></h1></header>
+<main>
+<div class="card top">
+  <div><label>Υποψήφιος</label><input type="text" id="name" placeholder="Ονοματεπώνυμο"></div>
+  <div><label>ATO</label><input type="text" id="ato"></div>
+  <div><label>Date of Pre-Entry Test</label><input type="date" id="pre"></div>
+  <div><label>Ημερομηνία attestation</label><input type="date" id="dt"></div>
+</div>
+
+<h2>2. Theoretical training</h2>
+<div class="card" id="theory"></div>
+
+<h2>3. Practical training</h2>
+<div class="card" id="prac"></div>
+
+<h2>Έλεγχος ATP(A) integrated (Part-FCL App. 3 A)</h2>
+<div class="card" id="checks"></div>
+
+<div class="btns">
+  <button class="am" id="save">💾 Αποθήκευση</button>
+  <button id="new">＋ Νέο</button>
+  <button id="print">🖨 Εκτύπωση / PDF</button>
+  <button class="del" id="del">Διαγραφή</button>
+</div>
+
+<div id="savedWrap"><h2>Αποθηκευμένα</h2><div class="card" id="saved"></div></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const KEY = 'pel_atp_v1';
+
+// ώρες "hh:mm" ή "h.mm"/"h,5" -> λεπτά
+function toMin(v) {
+  v = String(v || '').trim().replace(',', '.'); if (!v) return 0;
+  let m = v.match(/^(\d+)[:.](\d{1,2})$/);
+  if (m && v.includes(':')) return +m[1] * 60 + +m[2];
+  if (m && m[2].length === 2 && +m[2] < 60 && !v.includes(':')) return +m[1] * 60 + +m[2]; // 41.20 -> 41:20
+  const f = parseFloat(v); return isNaN(f) ? 0 : Math.round(f * 60);
+}
+const fmt = m => { m = Math.round(m); const s = m < 0 ? '-' : ''; m = Math.abs(m); return s + Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+
+const THEORY = [
+  ['th_atp', 'ATP Theory'], ['th_ksa', 'KSA 100'], ['th_mcc', 'APS MCC / MCC', 'Multi Crew Cooperation'],
+  ['th_pbn', 'PBN'], ['th_uprt', 'AUPRT (UPRT theory)'], ['th_night', 'Night rating'], ['th_sep', 'SEP LAND'], ['th_mep', 'MEP LAND']
+];
+// [id, label, small, kind] kind: '' input, 'sub' header, 'tot' computed
+const PRAC = [
+  ['', '1. Total Flight Time', '', 'sub'],
+  ['ft_pic', '(a) Pilot-in-Command (PIC)'], ['ft_spic', '(b) Student PIC (SPIC)'],
+  ['ft_dual', '(c) Dual instruction – in aircraft'], ['ft_gnd', '(d) Dual – Instrument Ground Time', 'FSTD + MCC'],
+  ['T1', 'TOTAL', '', 'tot'],
+  ['', '2. Cross-Country Flight Time', '', 'sub'],
+  ['xc_pic', '(a) PIC'], ['xc_spic', '(b) SPIC'], ['T2', 'TOTAL', '', 'tot'],
+  ['xc_300', '(c) Date of 300 NM X-Country', 'ημερομηνία & διαδρομή (π.χ. LGMG-LGZA-LGPZ-LGMG)', 'x300'],
+  ['', '3. Night Flight Time', '', 'sub'],
+  ['n_pic', '(a) PIC'], ['n_dual', '(b) Dual instruction'], ['n_xc', '(c) Dual cross-country navigation'], ['T3', 'TOTAL', '', 'tot'],
+  ['n_to', '(d) Solo take-offs / full stop landings', 'αριθμός T/O & landings', 'cnt'],
+  ['', '4. Instrument Time', '', 'sub'],
+  ['i_dual', '(a) Dual instruction (aircraft)'], ['i_spic', '(b) SPIC'],
+  ['i_fstd', '(d) Instrument Ground Time FSTD', 'FNPT II / FTD 2 / FFS'], ['i_fnpt1', '  …από αυτές σε FNPT I', ''],
+  ['i_mcc', '(h) MCC Instrument Ground Time', 'FNPT II / FFS'], ['T4', 'TOTAL', '', 'tot'],
+  ['', '5. Λοιπά (δεν είναι πάντα στη φόρμα)', '', 'sub'],
+  ['cx', 'Αεροπλάνο ≥4 θέσεων, VP prop + retractable gear', 'App. 3 A 9(g): 5 ώρες'],
+  ['uprt', 'UPRT flight instruction (FCL.745.A)', 'ώρες ή ✓ στις παρατηρήσεις']
+];
+
+function rowH(id, label, small) {
+  return `<div class="row"><label>${esc(label)}${small ? `<small>${esc(small)}</small>` : ''}</label><input class="h" type="text" inputmode="decimal" id="${id}" placeholder="0:00"><input class="rm" type="text" id="${id}_r" placeholder="Remarks"></div>`;
+}
+$('#theory').innerHTML = THEORY.map(([i, l, s]) => rowH(i, l, s)).join('');
+$('#prac').innerHTML = PRAC.map(([i, l, s, k]) => {
+  if (k === 'sub') return `<div class="row sub"><label><b>${esc(l)}</b></label></div>`;
+  if (k === 'tot') return `<div class="row tot"><label style="text-align:right">${l}</label><div class="tv" id="${i}">0:00</div><div class="rm"></div></div>`;
+  if (k === 'x300') return `<div class="row"><label>${esc(l)}<small>${esc(s)}</small></label><input type="date" id="${i}"><input class="rm" type="text" id="${i}_r" placeholder="Route"></div>`;
+  if (k === 'cnt') return `<div class="row"><label>${esc(l)}<small>${esc(s)}</small></label><input class="h" type="text" inputmode="numeric" id="${i}" placeholder="#"><input class="rm" type="text" id="${i}_r" placeholder="Remarks"></div>`;
+  return rowH(i, l, s);
+}).join('');
+
+const FIELDS = ['name', 'ato', 'pre', 'dt'].concat(THEORY.map(x => x[0]), PRAC.filter(x => x[0] && x[3] !== 'tot').map(x => x[0]));
+const ALL = FIELDS.concat(THEORY.map(x => x[0] + '_r'), PRAC.filter(x => x[0] && x[3] !== 'tot' && x[0] !== 'name').map(x => x[0] + '_r'));
+const g = id => toMin(($('#' + id) || {}).value);
+
+function calc() {
+  const pic = g('ft_pic'), spic = g('ft_spic'), dual = g('ft_dual'), gnd = g('ft_gnd');
+  const t1 = pic + spic + dual + gnd, t2 = g('xc_pic') + g('xc_spic'), t3 = g('n_pic') + g('n_dual') + g('n_xc');
+  const iDual = g('i_dual'), iSpic = g('i_spic'), iF = g('i_fstd'), iF1 = g('i_fnpt1'), iM = g('i_mcc');
+  const t4 = iDual + iSpic + iF + iM;
+  $('#T1').textContent = fmt(t1); $('#T2').textContent = fmt(t2); $('#T3').textContent = fmt(t3); $('#T4').textContent = fmt(t4);
+
+  const H = h => h * 60, C = [];
+  const add = (st, txt, sm, val, need) => C.push({ st, txt, sm, val: need != null ? fmt(val) + ' / ' + fmt(need) : val });
+  const ck = (txt, sm, val, need) => add(val >= need ? 'ok' : 'bad', txt, sm, val, need);
+
+  // Θεωρία
+  ck('Θεωρία ATP', 'τουλάχιστον 750 ώρες (App. 3 A 6)', g('th_atp'), H(750));
+  ck('MCC θεωρία', 'MCC course τουλάχιστον 25 ώρες (App. 3 A 7)', g('th_mcc'), H(25));
+  add(g('th_uprt') > 0 ? 'ok' : 'warn', 'UPRT θεωρία (FCL.745.A)', 'AUPRT', g('th_uprt') > 0 ? fmt(g('th_uprt')) : 'κενό');
+
+  // Πτητική
+  const gCount = Math.min(gnd, H(55));
+  const air = pic + spic + dual;
+  ck('Σύνολο πτητικής εκπαίδευσης', `195 ώρες· instrument ground μετράει έως 55 (${fmt(air)} αεροπλάνο + ${fmt(gCount)} ground)`, air + gCount, H(195));
+  if (gnd > H(55)) add('warn', 'Instrument ground time πάνω από 55', `Γράφει ${fmt(gnd)}· μόνο οι 55 μετράνε στο course`, fmt(gnd));
+  ck('Dual instruction', `95 ώρες, έως 55 ground (${fmt(dual)} + ${fmt(gCount)})`, dual + gCount, H(95));
+  const iSpicPic = Math.min(iSpic, H(20)), spicNonInstr = Math.max(0, spic - iSpic);
+  const picCnt = pic + Math.min(spic, H(55));
+  ck('PIC (μαζί με SPIC)', `70 ώρες, έως 55 ως SPIC (${fmt(pic)} PIC + ${fmt(Math.min(spic, H(55)))} SPIC)`, picCnt, H(70));
+  if (iSpic > H(20)) add('warn', 'Instrument SPIC πάνω από 20', `Μετράει ως PIC μόνο έως 20 ώρες (${fmt(spicNonInstr + iSpicPic)} SPIC μετράει)`, fmt(iSpic));
+  ck('Cross-country ως PIC/SPIC', '50 ώρες (App. 3 A 9(c))', t2, H(50));
+  const d300 = $('#xc_300').value, r300 = $('#xc_300_r').value.trim();
+  const legs = r300 ? r300.split(/[-–—\s>]+/).filter(Boolean) : [];
+  const stops = new Set(legs.slice(1, -1).filter(a => a !== legs[0])).size;
+  add(d300 && stops >= 2 ? 'ok' : d300 ? 'warn' : 'bad', 'VFR cross-country 300 NM (540 km)', 'full stop σε 2 αεροδρόμια εκτός αναχώρησης' + (r300 ? ` · ${r300}` : ''), d300 ? d300.split('-').reverse().join('/') + (stops >= 2 ? '' : ' · έλεγξε διαδρομή') : 'κενό');
+  ck('Night', '5 ώρες (App. 3 A 9(d))', t3, H(5));
+  ck('Night dual', '3 ώρες dual (b + c)', g('n_dual') + g('n_xc'), H(3));
+  ck('Night dual cross-country', 'τουλάχιστον 1 ώρα', g('n_xc'), H(1));
+  const nto = parseInt($('#n_to').value) || 0;
+  add(nto >= 5 ? 'ok' : 'bad', 'Night solo T/O & full stop landings', 'τουλάχιστον 5', nto + ' / 5');
+
+  // Instrument
+  ck('Instrument time', '115 ώρες (App. 3 A 9(f))', t4, H(115));
+  ck('Instrument ως SPIC', 'τουλάχιστον 20 ώρες', iSpic, H(20));
+  ck('MCC (FFS ή FNPT II)', 'τουλάχιστον 15 ώρες', iM, H(15));
+  const f1 = Math.min(iF1, H(10)), fCnt = Math.min(Math.min(iF - iF1, H(40)) + f1, H(40));
+  ck('Instrument flight instruction', `50 ώρες· FSTD μετράει έως 40 (FNPT I έως 10) → ${fmt(iDual)} + ${fmt(fCnt)}`, iDual + fCnt, H(50));
+  if (iF > H(40)) add('warn', 'FSTD instrument πάνω από 40', `Μετράνε μόνο 40`, fmt(iF));
+
+  // Λοιπά
+  ck('Αεροπλάνο ≥4 θέσεων, VP prop, retractable', '5 ώρες (App. 3 A 9(g)) · συνήθως δεν γράφεται στη φόρμα', g('cx'), H(5));
+  add(g('uprt') > 0 || $('#uprt_r').value.trim() ? 'ok' : 'warn', 'UPRT flight instruction', 'FCL.745.A', g('uprt') > 0 ? fmt(g('uprt')) : ($('#uprt_r').value.trim() || 'κενό'));
+
+  const bad = C.filter(c => c.st === 'bad').length, warn = C.filter(c => c.st === 'warn').length;
+  $('#checks').innerHTML = `<div class="sum ${bad ? 'bad' : 'ok'}">${bad ? '✗ Λείπουν ' + bad + ' απαιτήσεις' : '✓ Καλύπτει τις ελάχιστες ώρες'}${warn ? ` · ${warn} προς έλεγχο` : ''}</div>` +
+    C.map(c => `<div class="chk ${c.st}"><div class="ic">${c.st === 'ok' ? '✓' : c.st === 'bad' ? '✗' : '!'}</div><div class="tx">${esc(c.txt)}<small>${esc(c.sm)}</small></div><div class="val">${esc(c.val)}</div></div>`).join('');
+  return { bad, warn };
+}
+
+let cur = null;
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+const store = L => localStorage.setItem(KEY, JSON.stringify(L));
+function read() { const o = {}; ALL.forEach(i => { const e = $('#' + i); if (e) o[i] = e.value; }); return o; }
+function fill(o) { ALL.forEach(i => { const e = $('#' + i); if (e) e.value = (o && o[i]) || ''; }); calc(); }
+function list() {
+  const L = load();
+  $('#saved').innerHTML = L.length ? L.map(r => `<div class="it" data-id="${esc(r.id)}"><div><b>${esc(r.d.name || '—')}</b><br><span>${esc(r.d.ato || '')} ${r.d.dt ? '· ' + r.d.dt.split('-').reverse().join('/') : ''}</span></div><span class="tag ${r.bad ? 'bad' : 'ok'}">${r.bad ? '✗ ' + r.bad : '✓ OK'}</span></div>`).join('') : '<div class="empty">Κανένα ακόμα.</div>';
+}
+document.addEventListener('input', () => calc());
+$('#saved').addEventListener('click', e => { const it = e.target.closest('.it'); if (!it) return; const r = load().find(x => x.id === it.dataset.id); if (r) { cur = r.id; fill(r.d); scrollTo({ top: 0, behavior: 'smooth' }); } });
+$('#save').addEventListener('click', () => {
+  const d = read(), { bad } = calc(), L = load();
+  if (!cur) cur = 'atp' + Date.now();
+  const i = L.findIndex(x => x.id === cur), r = { id: cur, d, bad, t: Date.now() };
+  if (i >= 0) L[i] = r; else L.unshift(r);
+  store(L); list(); $('#save').textContent = '✓ Αποθηκεύτηκε'; setTimeout(() => $('#save').textContent = '💾 Αποθήκευση', 1500);
+});
+$('#new').addEventListener('click', () => { cur = null; fill({}); });
+$('#del').addEventListener('click', () => { if (!cur) return fill({}); if (!confirm('Διαγραφή;')) return; store(load().filter(x => x.id !== cur)); cur = null; fill({}); list(); });
+$('#print').addEventListener('click', () => print());
+fill({}); list();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+</script>
+</body>
+</html>
