@@ -146,6 +146,7 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
  <button class="chip" data-k="aRemoval">Removal 3rd</button><button class="chip" data-k="aConv">Conversion 3rd</button>
 </div>
 <label for="irtype">Class / Type / IR (Ενότ. 3)</label><input id="irtype" autocapitalize="characters" placeholder="κενό = ίδιο με αεροσκάφος">
+<div class="warn" id="clsWarn"></div>
 </section>
 
 <section>
@@ -322,6 +323,11 @@ document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{co
 const SE_ONLY=["4.5","5.2","5.3"];const isMEitem=id=>/^6\./.test(id);
 function acClass(){const c=S.chips||{},se=c.r6sep||c.ir6se,me=c.r6mep||c.ir6me;if(me&&!se)return"ME";if(se&&!me)return"SE";
  const t=((($("actype")||{}).value||"")+" "+(($("a5ir")||{}).value||"")).toUpperCase();const m=/MEP|\/ME\b/.test(t),e=/SEP|\/SE\b|TMG/.test(t);return m&&!e?"ME":e&&!m?"SE":null}
+/* έλεγχος: SEP/MEP σε Ενότ.3 / A/C type να συμφωνεί με την κλάση που πετάχτηκε */
+const clsOf=t=>{t=(t||"").toUpperCase();const m=/MEP|\/ME\b/.test(t),e=/SEP|\/SE\b|TMG/.test(t);return m&&!e?"ME":e&&!m?"SE":null};
+function clsConflicts(){const c=S.chips||{},se=c.r6sep||c.ir6se,me=c.r6mep||c.ir6me;let k=me&&!se?"ME":se&&!me?"SE":clsOf(($("actype")||{}).value);if(!k)return[];
+ const L=[["actype","Αεροσκάφος class/type"],["irtype","Class/Type/IR (Ενότ. 3)"],["actype6","A/C class/type (Ενότ. 6)"]],out=[];
+ L.forEach(([id,lb])=>{const v=(($(id)||{}).value||"").trim(),x=clsOf(v);if(x&&x!==k)out.push(lb+" = "+v.toUpperCase());});return out.length?[k==="ME"?"MEP":"SEP",out]:[];}
 const wrongCls=id=>{const k=acClass();return k==="ME"?SE_ONLY.includes(id):k==="SE"?isMEitem(id):false};
 function fixClassItems(){C.items.forEach(i=>{if(wrongCls(i.id))S.items[i.id]="na";});}
 /* items */
@@ -353,7 +359,8 @@ $("tplSave").addEventListener("click",()=>{const n=(prompt("Όνομα προτ�
  S.tpls[n]={on:C.items.filter(i=>S.items[i.id]===true).map(i=>i.id),na:C.items.filter(i=>S.items[i.id]==="na").map(i=>i.id)};persist();renderTpls();$("tpl").value=n;});
 $("tplDel").addEventListener("click",()=>{const n=$("tpl").value;if(!n||!confirm("Διαγραφή προτύπου «"+n+"»;"))return;delete S.tpls[n];persist();renderTpls();});
 
-function refresh(){$("latinWarn").style.display=(nonLatin($("c_surname").value)||nonLatin($("c_first").value))?"block":"none";
+function refresh(){{const cw=$("clsWarn"),r=clsConflicts();if(cw){cw.textContent=r.length?"⚠️ Πέταξες "+r[0]+" αλλά: "+r[1].join(" · ")+" — διόρθωσέ το (μπαίνει στη 525, στο 801 και στο τιμολόγιο).":"";cw.style.display=r.length?"block":"none";}}
+ $("latinWarn").style.display=(nonLatin($("c_surname").value)||nonLatin($("c_first").value))?"block":"none";
  $("repWarn").style.display=nonLatin(($("report").value||"").replace(/\n/g," "))?"block":"none";
  {const t=/^(\d{1,2}):(\d{2})$/.exec(($("total").value||"").trim()),c=S.chips||{},dw=$("durWarn");
   /* SEP/MEP: ελάχιστο 1:00· μαζί με IR +0:30 = 1:30 (το Total μετράει και τη γραμμή SIM) */
@@ -534,6 +541,7 @@ let dl=null;(async()=>{try{dl=await window.claude?.use?.("downloads")??null;}cat
 $("go").addEventListener("click",async()=>{const silent=SILENT525;SILENT525=false;const btn=$("go");btn.disabled=true;setStatus("Δημιουργία…");
  try{if(!window.PDFLib)throw 0;
   if(nonLatin($("c_surname").value)||nonLatin($("c_first").value)){setStatus("Το όνομα του υποψηφίου πρέπει να είναι με λατινικούς.","err");return;}
+  {const r=clsConflicts();if(r.length&&!confirm("Προσοχή: πέταξες "+r[0]+", αλλά γράφει:\n\n"+r[1].join("\n")+"\n\nΑυτό θα μπει στη 525, στο 801 και στο τιμολόγιο.\n\nΟΚ = συνέχεια όπως είναι\nΆκυρο = να το διορθώσω")){setStatus("Διόρθωσε την κλάση και ξαναπάτα.","err");$("clsWarn").scrollIntoView({behavior:"smooth",block:"center"});return;}}
   {const bad=C.items.filter(i=>S.items[i.id]===true&&wrongCls(i.id)).map(i=>i.id);
    if(bad.length&&confirm("Τα items "+bad.join(", ")+" δεν εφαρμόζονται σε "+acClass()+" (Part-FCL App.9 B) και είναι τσεκαρισμένα.\n\nΟΚ = να γίνουν N/A και να συνεχίσει\nΆκυρο = να μείνουν όπως είναι")){fixClassItems();persist();renderItems();}}
   let bytes=await build();const cc=S.cands[S.cur];if(cc&&cc.id&&window.PELDOCS){const sk="scan:525:"+cc.id;if(await PELDOCS.scanCount(PDFLib,sk))bytes=await PELDOCS.compose(PDFLib,bytes,await build(true),sk,BB525);}try{logExam525();}catch(e){}let ainfo="";try{const a=await attachDocs(bytes);bytes=a.bytes;ainfo=a.info;}catch(e){ainfo=" · η επισύναψη απέτυχε";}const sn=upper($("c_surname").value).replace(/[^A-Z0-9]+/g,"-")||"APPLICANT";
