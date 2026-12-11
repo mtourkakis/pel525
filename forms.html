@@ -366,7 +366,11 @@ document.addEventListener('click', async e => {
   if (t.id === 'attDel') { if (confirm('Αφαίρεση των ωρών του attestation;')) { delete c.att; delete c.attBad; save(); render(); } return; }
   if (t.id === 'attCode') { let tx = ''; try { tx = await navigator.clipboard.readText(); } catch (er) { }
     if (!/(att|fill)=/.test(tx)) tx = prompt('Επικόλλησε εδώ τον κωδικό από το Claude:') || ''; if (!tx) return;
-    let d = null; try { d = PELATP.fromCode(tx); } catch (er) { } if (!d) { alert('Ο κωδικός δεν διαβάστηκε.'); return; } attSet(c, d, 'στον κωδικό'); return; }
+    let raw = null; try { const m = /(?:att|fill)=([A-Za-z0-9_\-+\/=]+)/.exec(tx); raw = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (er) { }
+    if (!raw) { alert('Ο κωδικός δεν διαβάστηκε.'); return; }
+    /* στοιχεία υποψηφίου από τον κωδικό: μπαίνουν μόνο στα κενά */
+    if (raw.app) { const A = c.applicant = c.applicant || {}; let n = 0; for (const [k, v] of Object.entries(raw.app)) if (v && !(A[k] || '').trim()) { A[k] = v; n++; } if (raw.courseType && !c.courseType) c.courseType = raw.courseType; if (raw.cpl) for (const [k, v] of Object.entries(raw.cpl)) if (v && (k === 'attempt' || !c.cpl[k])) c.cpl[k] = v; save(); setTitle(); if (n) toast('Στοιχεία υποψηφίου: ' + n); }
+    const d = raw.att || (raw.app ? null : raw); if (d) attSet(c, d, 'στον κωδικό'); else render(); return; }
   if (t.id === 'new') { const n = newCand(); S.cur = n.id; openSecs = { prog: true, app: true }; view = 'edit'; setTitle(); render(); return; }
   if (t.dataset.open) { S.cur = t.dataset.open; openSecs = {}; view = 'edit'; setTitle(); render(); window.scrollTo(0, 0); return; }
   if (t.id === 'exp') { const b = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }); deliver([{ name: 'pelfcl-backup-' + today() + '.json', blob: b }]); return; }
