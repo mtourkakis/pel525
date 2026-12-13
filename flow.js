@@ -47,6 +47,8 @@ body.flowon{padding-bottom:calc(var(--flowh,84px) + 90px)}body.flowon .fab{botto
     get, set, draw, on,
     start(type, label) { set({ type, label, log: null, step: 'form' }); },
     setLog(id, name) { let f = get(); if (!f) { /* μπήκε στη φόρμα χωρίς «Νέα εξέταση» → ξεκινά η ροή μόλις βγει το PDF */ const L = { 'index.html': ['525', 'PEL-FCL 525'], 'forms.html': ['forms', 'CPL · IR · PPL'], 'instr.html': ['instr', 'FI · IRI · TRI'] }[page] || [page, '']; f = { type: L[0], label: L[1], log: null, step: 'form' }; } f.log = id; if (name) f.name = name; set(f); draw(); },
+    /* νέος υποψήφιος μέσα στη ροή: το «Επόμενο» να μη δείχνει τη χρέωση του προηγούμενου */
+    fresh() { const f = get(); if (!f || !f.log) return; f.log = null; delete f.name; f.step = 'form'; set(f); draw(); },
     step(s) { const f = get(); if (!f) return; f.step = s; set(f); draw(); }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw); else draw();

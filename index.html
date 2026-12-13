@@ -301,11 +301,18 @@ function fillCand(){setTimeout(()=>{try{renderCF();}catch(e){}},0);const c=S.can
 function candInput(){if(S.cur<0){S.cands.push({});S.cur=S.cands.length-1;}
  const c=S.cands[S.cur];CF.forEach(f=>c[f]=$("c_"+f).value);persist();
  const o=$("candSel").options[S.cur];if(o)o.textContent=candLabel(c);else renderCands();refresh();}
-$("candSel").addEventListener("change",e=>{S.cur=+e.target.value;persist();fillCand();});
-$("candNew").addEventListener("click",()=>{S.cands.push({});S.cur=S.cands.length-1;/* νέος υποψήφιος: η Ενότ.3 (π.χ. MEP/IR του προηγούμενου) δεν κουβαλιέται */["irtype","a5ir","a5cls","a5exp","a5date"].forEach(i=>{S.check[i]="";$(i).value="";});renderCands();fillCand();$("c_surname").focus();});
+/* η εξέταση (ημερομηνία, αεροσκάφος, ώρες, πεδία, αποτέλεσμα, λήξεις, items, παρατηρήσεις) ανήκει στον υποψήφιο:
+   φυλάγεται μαζί του όταν αλλάζεις υποψήφιο, και ο νέος υποψήφιος ξεκινά καθαρός (μένουν μόνο examiner και σφραγίδα) */
+function stashExam(){const c=S.cands[S.cur];if(c)c.exam=JSON.parse(JSON.stringify({check:S.check,chips:S.chips,items:S.items,idates:S.idates}));}
+function blankExam(){const it={};C.items.forEach(i=>it[i.id]=!!i.m);return{check:{date:today()},chips:{stamp:S.chips.stamp!==false},items:it,idates:{}};}
+function applyExam(e){e=JSON.parse(JSON.stringify(e));S.check=e.check||{};S.chips=e.chips||{};S.items=e.items||{};S.idates=e.idates||{};
+ CK.forEach(i=>{const el=$(i);if(!el)return;const v=S.check[i]!=null?S.check[i]:"";el.value=v;if(el.tagName==="SELECT"&&el.selectedIndex<0)el.selectedIndex=0;S.check[i]=el.value;});
+ persist();renderChips();if(typeof renderAtt==="function")renderAtt();renderItems();refresh();}
+$("candSel").addEventListener("change",e=>{stashExam();S.cur=+e.target.value;const c=S.cands[S.cur];if(c&&c.exam)applyExam(c.exam);persist();fillCand();});
+$("candNew").addEventListener("click",()=>{stashExam();S.cands.push({});S.cur=S.cands.length-1;applyExam(blankExam());try{PELFLOW.fresh();}catch(e){}renderCands();fillCand();$("c_surname").focus();});
 if(new URLSearchParams(location.search).get("new")){history.replaceState(null,"",location.pathname);setTimeout(()=>$("candNew").click(),0);}
 $("candDel").addEventListener("click",()=>{if(S.cur<0)return;if(!confirm("Διαγραφή του "+candLabel(S.cands[S.cur])+";"))return;
- S.cands.splice(S.cur,1);S.cur=S.cands.length?0:-1;persist();renderCands();fillCand();});
+ S.cands.splice(S.cur,1);S.cur=S.cands.length?0:-1;const c=S.cands[S.cur];applyExam(c&&c.exam?c.exam:blankExam());persist();renderCands();fillCand();});
 /* check fields */
 // ώρες πάντα σε 24ωρο ΗΗ:ΜΜ — δέχεται 1330, 13.30, 5:45, 545
 function normTm(x){const t=String(x||"").trim();if(!t)return"";const m=t.match(/^(\d{1,2})[:.\s]?(\d{2})$/);if(!m)return t;const h=+m[1],mi=+m[2];return h<24&&mi<60?String(h).padStart(2,"0")+":"+m[2]:t}

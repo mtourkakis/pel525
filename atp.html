@@ -202,7 +202,7 @@ function calc() {
   return { bad, warn };
 }
 
-let cur = null;
+let cur = null, FLINK = null;
 const FKEY = 'pelfcl_forms_v1', FID = new URLSearchParams(location.search).get('forms');
 const fstate = () => { try { return JSON.parse(localStorage.getItem(FKEY)); } catch (e) { return null; } };
 const fcand = S => S && (S.cands || []).find(x => x.id === FID);
@@ -232,26 +232,28 @@ function list() {
   $('#saved').innerHTML = L.length ? L.map(r => `<div class="it" data-id="${esc(r.id)}"><div><b>${esc(r.d.name || '—')}</b><br><span>${esc(r.d.ato || '')} ${r.d.dt ? '· ' + r.d.dt.split('-').reverse().join('/') : ''}</span></div><span class="tag ${r.bad ? 'bad' : 'ok'}">${r.bad ? '✗ ' + r.bad : '✓ OK'}</span></div>`).join('') : '<div class="empty">Κανένα ακόμα.</div>';
 }
 document.addEventListener('input', () => calc());
-$('#saved').addEventListener('click', e => { const it = e.target.closest('.it'); if (!it) return; const r = load().find(x => x.id === it.dataset.id); if (r) { cur = r.id; fill(PELATP.migrate(Object.assign({}, r.d))); scrollTo({ top: 0, behavior: 'smooth' }); } });
+$('#saved').addEventListener('click', e => { const it = e.target.closest('.it'); if (!it) return; const r = load().find(x => x.id === it.dataset.id); if (r) { cur = r.id; if (FLINK && r.forms !== FLINK) unlink(); msg(''); fill(PELATP.migrate(Object.assign({}, r.d))); scrollTo({ top: 0, behavior: 'smooth' }); } });
 $('#save').addEventListener('click', () => {
   const d = read(), { bad } = calc(), L = load();
-  if (FID) { const S = fstate(), c = fcand(S); if (c) { c.att = d; c.attBad = bad; localStorage.setItem(FKEY, JSON.stringify(S)); } }
+  if (FLINK) { const S = fstate(), c = fcand(S); if (c) { c.att = d; c.attBad = bad; localStorage.setItem(FKEY, JSON.stringify(S)); } }
   if (!cur) cur = 'atp' + Date.now();
-  const i = L.findIndex(x => x.id === cur), r = { id: cur, d, bad, t: Date.now(), forms: FID || (L[i] || {}).forms };
+  const i = L.findIndex(x => x.id === cur), r = { id: cur, d, bad, t: Date.now(), forms: FLINK || (L[i] || {}).forms };
   if (i >= 0) L[i] = r; else L.unshift(r);
   store(L); list(); $('#save').textContent = '✓ Αποθηκεύτηκε'; setTimeout(() => $('#save').textContent = '💾 Αποθήκευση', 1500);
 });
-$('#new').addEventListener('click', () => { cur = null; fill({}); });
+/* «Νέο»: άλλος υποψήφιος → δεν γράφει πια στο 320B του υποψηφίου από τον οποίο άνοιξε */
+function unlink() { FLINK = null; const b = $('#back'); if (b) b.remove(); $('header h1 small').textContent = 'Attestation ωρών · έλεγχος Appendix 3 A'; $('header a').href = 'home.html'; }
+$('#new').addEventListener('click', () => { cur = null; unlink(); msg(''); fill({}); });
 $('#del').addEventListener('click', () => { if (!cur) return fill({}); if (!confirm('Διαγραφή;')) return; store(load().filter(x => x.id !== cur)); cur = null; fill({}); list(); });
 $('#print').addEventListener('click', () => print());
 fill({}); list();
-if (FID) { const c = fcand(fstate()); if (c) {
+if (FID) { const c = fcand(fstate()); if (c) { FLINK = FID;
   const A = c.applicant || {}, nm = [A.first, A.surname].filter(Boolean).join(' ');
   const r = load().find(x => x.forms === FID); if (r) cur = r.id;
   fill(PELATP.migrate(Object.assign({ name: nm }, c.att || {})));
   $('header a').href = 'forms.html?open=' + encodeURIComponent(FID);
   if (c.att) { const S = fstate(), c2 = fcand(S); c2.attBad = calc().bad; localStorage.setItem(FKEY, JSON.stringify(S)); }
-  const bk = document.createElement('button'); bk.textContent = '↩ Πίσω στη φόρμα 320B'; bk.onclick = () => { $('#save').click(); location.href = $('header a').href; }; $('#save').parentElement.prepend(bk); document.querySelector('header h1 small').textContent = 'Attestation · ' + (nm || 'υποψήφιος') + ' · περνάει στο 320B / 420A';
+  const bk = document.createElement('button'); bk.id = 'back'; bk.textContent = '↩ Πίσω στη φόρμα 320B'; bk.onclick = () => { $('#save').click(); location.href = $('header a').href; }; $('#save').parentElement.prepend(bk); document.querySelector('header h1 small').textContent = 'Attestation · ' + (nm || 'υποψήφιος') + ' · περνάει στο 320B / 420A';
 } }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 </script>

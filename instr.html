@@ -260,7 +260,7 @@ document.addEventListener('focusout', e => { if (e.target.matches && e.target.ma
 document.addEventListener('pointerdown', () => flushInputs(), true);
 document.addEventListener('click', async e => { const t = e.target.closest('button,[data-open]'); if (!t) return; flushInputs(); const c = cur();
   if (t.dataset.open) { S.cur = t.dataset.open; open = {}; save(); renderEd(); window.scrollTo(0, 0); return; }
-  if (t.id === 'new') { const n = blank('FI', 'reval'); S.cands.push(n); S.cur = n.id; open = {}; save(); renderEd(); window.scrollTo(0, 0); return; }
+  if (t.id === 'new') { const n = blank('FI', 'reval'); try { PELFLOW.fresh(); } catch (e) { } S.cands.push(n); S.cur = n.id; open = {}; save(); renderEd(); window.scrollTo(0, 0); return; }
   if (t.id === 'pfill') { pasteFill(); return; }
   if (t.id === 'hb') { renderList(); window.scrollTo(0, 0); return; }
   if (!c) return;
@@ -278,7 +278,7 @@ document.addEventListener('click', async e => { const t = e.target.closest('butt
   if (t.dataset.allna) { const s = P.FI_SEC.find(x => x.s === t.dataset.allna); s.it.forEach((_, i) => { c.aoc.m[s.s + '.' + (i + 1)] = { na: true }; }); save(); renderEd(); return; }
   if (t.dataset.clr) { if (confirm('Καθαρισμός όλων των βαθμών;')) { c.aoc.m = {}; c.aoc.result = ''; save(); renderEd(); } return; }
   if (t.dataset.res != null) { c.aoc.result = t.dataset.res; save(); renderEd(); return; }
-  if (t.id === 'dup') { const b = blank(c.kind, c.app), n = JSON.parse(JSON.stringify(c)); n.id = b.id; n.created = b.created; n.aoc = b.aoc; n.tri = b.tri; delete n.appSig; delete n.invNo; n.a.appDate = today(); S.cands.push(n); S.cur = n.id; open = { aoc: true }; save(); renderEd(); window.scrollTo(0, 0); toast('Νέα 935 για ' + (nameOf(n) || 'τον ίδιο') + ' — η παλιά μένει στη λίστα'); return; }
+  if (t.id === 'dup') { const b = blank(c.kind, c.app), n = JSON.parse(JSON.stringify(c)); n.id = b.id; n.created = b.created; n.aoc = b.aoc; n.tri = b.tri; delete n.appSig; delete n.invNo; n.a.appDate = today(); try { PELFLOW.fresh(); } catch (e) { } S.cands.push(n); S.cur = n.id; open = { aoc: true }; save(); renderEd(); window.scrollTo(0, 0); toast('Νέα 935 για ' + (nameOf(n) || 'τον ίδιο') + ' — η παλιά μένει στη λίστα'); return; }
   if (t.id === 'del') { if (!confirm('Διαγραφή του ' + (nameOf(c) || 'υποψηφίου') + ';')) return; S.cands = S.cands.filter(x => x.id !== c.id); S.cur = null; save(); renderList(); return; }
   if (t.id === 'gen') return generate(t);
   if (t.id === 'sgo') { sigModal(); return; }
