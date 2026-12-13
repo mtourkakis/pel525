@@ -302,7 +302,7 @@ function candInput(){if(S.cur<0){S.cands.push({});S.cur=S.cands.length-1;}
  const c=S.cands[S.cur];CF.forEach(f=>c[f]=$("c_"+f).value);persist();
  const o=$("candSel").options[S.cur];if(o)o.textContent=candLabel(c);else renderCands();refresh();}
 $("candSel").addEventListener("change",e=>{S.cur=+e.target.value;persist();fillCand();});
-$("candNew").addEventListener("click",()=>{S.cands.push({});S.cur=S.cands.length-1;persist();renderCands();fillCand();$("c_surname").focus();});
+$("candNew").addEventListener("click",()=>{S.cands.push({});S.cur=S.cands.length-1;/* νέος υποψήφιος: η Ενότ.3 (π.χ. MEP/IR του προηγούμενου) δεν κουβαλιέται */["irtype","a5ir","a5cls","a5exp","a5date"].forEach(i=>{S.check[i]="";$(i).value="";});renderCands();fillCand();$("c_surname").focus();});
 if(new URLSearchParams(location.search).get("new")){history.replaceState(null,"",location.pathname);setTimeout(()=>$("candNew").click(),0);}
 $("candDel").addEventListener("click",()=>{if(S.cur<0)return;if(!confirm("Διαγραφή του "+candLabel(S.cands[S.cur])+";"))return;
  S.cands.splice(S.cur,1);S.cur=S.cands.length?0:-1;persist();renderCands();fillCand();});
@@ -532,10 +532,10 @@ const res=ch.rPass?"P":ch.rPartial?"PP":ch.rFail?"F":"";const exp=[];
 if(g("ctVal"))exp.push({what:[ch.r6sep&&"SEP(LAND)",ch.r6mep&&"MEP(LAND)"].filter(Boolean).join(" / ")||upper(g("actype"))||"Class/Type rating",date:g("ctVal")});
 if(g("irVal"))exp.push({what:[ch.ir6se&&"IR(A)/SP/SE",ch.ir6me&&"IR(A)/SP/ME"].filter(Boolean).join(", ")||"IR",date:g("irVal")});
 const fr=upper(g("from")).split("/")[0],to=upper(g("to")).split("/")[0];
-const rec={id,src:"525",cat:"exam",date,name,lic:upper(g("c_licno")),dep:[fr,to].filter(Boolean).join("/"),reg:upper(g("reg")),type:upper(g("actype6")||g("actype")),test:(ch.sTest?"LST ":"LPC ")+upper(g("irtype")||g("actype")),time:g("total"),result:res,email:g("c_email"),phone:g("c_phone"),exp,in801:true};
+const rec={id,src:"525",cat:"exam",date,name,lic:upper(g("c_licno")),dep:[fr,to].filter(Boolean).join("/"),reg:upper(g("reg")),type:upper(g("actype6")||g("actype")),test:(ch.sTest?"LST ":"LPC ")+upper(g("irtype")||g("actype")),time:g("total"),result:res,email:g("c_email"),phone:g("c_phone"),exp,in801:true,test525:(ch.sTest?"LST ":"LPC ")+upper(g("irtype")||g("actype"))};
 let L=[];try{L=JSON.parse(localStorage.getItem("pel_log_v1"))||[];}catch(e){}
 const i=L.findIndex(x=>x.id===id);
-if(i>=0){const o=L[i];L[i]=o.manualEdit?Object.assign(o,{exp,test:rec.test,type:rec.type,reg:rec.reg,time:rec.time,result:rec.result,dep:rec.dep}):Object.assign({},rec,{client:o.client,price:o.price,invoice:o.invoice,note:o.note,qty:o.qty,in801:o.in801});}else L.push(rec);
+if(i>=0){const o=L[i];L[i]=o.manualEdit?Object.assign(o,{exp,test:(o.test&&o.test!==o.test525&&o.test525===rec.test)?o.test:rec.test,test525:rec.test,type:rec.type,reg:rec.reg,time:rec.time,result:rec.result,dep:rec.dep}):Object.assign({},rec,{client:o.client,price:o.price,invoice:o.invoice,note:o.note,qty:o.qty,in801:o.in801});}else L.push(rec);
 localStorage.setItem("pel_log_v1",JSON.stringify(L));try{PELFLOW.setLog(id,name);}catch(e){}}
 let dl=null;(async()=>{try{dl=await window.claude?.use?.("downloads")??null;}catch(e){dl=null;}})();
 $("go").addEventListener("click",async()=>{const silent=SILENT525;SILENT525=false;const btn=$("go");btn.disabled=true;setStatus("Δημιουργία…");

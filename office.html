@@ -409,6 +409,8 @@ function invTotal(inv) { return (inv.lines || []).reduce((s, l) => s + lineTotal
 function lineTotal(l) { const f = num(l.fee); if (f == null) return 0; const q = num(l.qty); return q != null ? q * f : f; }
 /* γραμμή τιμολογίου ↔ εξέταση: οι γραμμές φτιάχνονται με τη σειρά των entries */
 function invDescs(inv) { return (inv.entries || []).map((id, k) => { const e = LOG.find(x => x.id === id); if (!e || e.cat === 'stud' || !e.name) return null; const l = inv.lines[k]; if (!l || !(l.desc || '').toUpperCase().startsWith(e.name.toUpperCase())) return null; return [k, [e.name, e.test].filter(Boolean).join(' ')]; }).filter(Boolean); }
+/* διόρθωση περιγραφής στο τιμολόγιο → διορθώνεται και η εξέταση (Αρχείο/801), ώστε να μη χρειάζεται δεύτερη διόρθωση */
+function syncTestFromDesc(inv, k, d) { const id = (inv.entries || [])[k], e = id && LOG.find(x => x.id === id); if (!e || e.cat !== 'exam' || !e.name) return; const n = e.name.toUpperCase(), D = String(d || '').trim(); if (!D.toUpperCase().startsWith(n)) return; const t = D.slice(n.length).trim(); if (t === (e.test || '')) return; e.test = t; e.manualEdit = true; saveLog(); }
 function invStale(inv) { return invDescs(inv).some(([k, d]) => inv.lines[k] && d && inv.lines[k].desc !== d); }
 function nextNo() { const n = O.invoices.reduce((m, i) => Math.max(m, parseInt(i.no) || 0), (O.nextNo || 1) - 1) + 1; return n + '-' + O.year2; }
 function vInvoices() {
@@ -445,7 +447,7 @@ function invEditor() {
   <label class="f" style="margin-top:10px">Επικεφαλίδα περιγραφής<input data-i="title" value="${esc(i.title)}"></label>
   <h3>Γραμμές</h3>
   ${invStale(i) ? '<div class="row" style="margin:6px 0;padding:8px;border-radius:8px;background:#fff3e0;color:#8a4b00">⚠️ Η περιγραφή διαφέρει από αυτή που έχει τώρα η εξέταση (π.χ. διορθώθηκε η 525 μετά το τιμολόγιο). <button class="btn alt" id="refillDesc">↺ Περιγραφή από την εξέταση</button></div>' : ''}
-  ${i.lines.map((l, k) => `<div class="flight"><div class="grid">${`<label class="f">Περιγραφή<input data-l="${k}.desc" value="${esc(l.desc)}"></label><label class="f">Time / Days<input data-l="${k}.qty" value="${esc(l.qty)}" inputmode="decimal"></label><label class="f">Service fee €<input data-l="${k}.fee" value="${esc(l.fee)}" inputmode="decimal"></label>`}<div style="align-self:end;display:flex;gap:8px;align-items:center"><b>${eur(lineTotal(l))}</b><button class="btn danger" data-dell="${k}">✕</button></div></div></div>`).join('')}
+  ${i.lines.map((l, k) => `<div class="flight"><label class="f">Περιγραφή<textarea data-l="${k}.desc" rows="2" style="width:100%;resize:vertical">${esc(l.desc)}</textarea></label><div class="grid" style="margin-top:6px">${`<label class="f">Time / Days<input data-l="${k}.qty" value="${esc(l.qty)}" inputmode="decimal"></label><label class="f">Service fee €<input data-l="${k}.fee" value="${esc(l.fee)}" inputmode="decimal"></label>`}<div style="align-self:end;display:flex;gap:8px;align-items:center"><b>${eur(lineTotal(l))}</b><button class="btn danger" data-dell="${k}">✕</button></div></div></div>`).join('')}
   <button class="btn alt" id="addL">+ Γραμμή</button>
   ${(() => { const cl = clubLessons(i); const tot = cl.reduce((s, e) => s + (e.price || 0), 0);
     return cl.length ? `<div class="row"><button class="btn amber" id="addClub">+ Μαθήματα λέσχης (${eur(tot)} = ${fmtQ(tot / defRate('club'))} ώρες × ${eur(defRate('club'))})</button><span class="hint" style="margin:0">ατιμολόγητα έως ${dmy(i.date)}, χωρίς ονόματα</span></div>`
@@ -639,7 +641,7 @@ document.addEventListener('input', ev => {
     return;
   }
   if (el.dataset.i) { invEdit[el.dataset.i] = el.value; return; }
-  if (el.dataset.l) { const [k, f] = el.dataset.l.split('.'); invEdit.lines[+k][f] = el.value; const tb = el.closest('.flight').querySelector('b'); if (tb) tb.textContent = eur(lineTotal(invEdit.lines[+k])); const tt = document.getElementById('invTot'); if (tt) tt.textContent = 'Σύνολο: ' + eur(invTotal(invEdit)); return; }
+  if (el.dataset.l) { const [k, f] = el.dataset.l.split('.'); invEdit.lines[+k][f] = el.value; if (f === 'desc') syncTestFromDesc(invEdit, +k, el.value); const tb = el.closest('.flight').querySelector('b'); if (tb) tb.textContent = eur(lineTotal(invEdit.lines[+k])); const tt = document.getElementById('invTot'); if (tt) tt.textContent = 'Σύνολο: ' + eur(invTotal(invEdit)); return; }
   if (el.dataset.o) { O[el.dataset.o] = el.dataset.o === 'nextNo' ? (parseInt(el.value) || 1) : el.value; saveO(); return; }
   if (el.dataset.c) { const [i, f] = el.dataset.c.split('.'); O.clients[+i][f] = el.value; saveO(); return; }
 });
@@ -768,7 +770,7 @@ async function pdfInvoice(inv) {
   y += head; P.l(X, y, R, y);
   lines.forEach((l, i) => {
     if (i % 2 === 1) P.r(X, y, R - X, rh, { f: '#efefef', lw: 0 });
-    P.t(l.desc, X + 4, y + 14, { s: l.head ? 10.5 : 10.5, mw: cx[1] - X - 8 });
+    { const mw = cx[1] - X - 8; let z = 10.5; P.x.font = `${z}px Helvetica, Arial, sans-serif`; while (z > 7 && P.x.measureText(String(l.desc || '')).width > mw) { z -= 0.25; P.x.font = `${z}px Helvetica, Arial, sans-serif`; } P.t(l.desc, X + 4, y + 14, { s: z, mw }); }
     if (l.qty !== '' && l.qty != null) P.t(l.qty, (cx[1] + cx[2]) / 2, y + 14, { s: 9, a: 'c' });
     const f = num(l.fee); if (f != null) P.t(eur(f), cx[3] - 4, y + 14, { s: 8.5, a: 'r' });
     if (!l.head || f != null) P.t(l.desc || f != null ? eur(lineTotal(l)) : '', cx[4] - 4, y + 14, { s: 8.5, a: 'r' });
